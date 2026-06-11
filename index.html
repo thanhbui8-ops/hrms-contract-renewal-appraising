@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Thẩm định gia hạn HĐ — My Masterise</title>
+  <link rel="stylesheet" href="base.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-bold);
+    }
+
+    .phone {
+      position: relative;
+      width: 375px;
+      height: 812px;
+      overflow: hidden;
+      background: var(--bg-page);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-large);
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0s 0.22s;
+    }
+    .screen.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: all;
+      transition: opacity 0.22s ease, visibility 0s 0s;
+    }
+
+    ::-webkit-scrollbar { display: none; }
+    * { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .status-bar {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 var(--spacing-lg) var(--spacing-xs);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+    .status-bar--transparent { background: transparent; color: var(--text-invert); }
+    .status-bar--branded { background: var(--bg-brand-primary); color: var(--text-invert); }
+    .status-bar__right { display: flex; align-items: center; gap: var(--spacing-2xs); }
+
+    .nav-header {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      padding: 0 var(--spacing-md);
+      background: var(--bg-brand-primary);
+      color: var(--text-invert);
+    }
+    .nav-header__back {
+      width: 44px;
+      height: 44px;
+      margin-left: calc(-1 * var(--spacing-xs));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-invert);
+    }
+    .nav-header__title {
+      flex: 1;
+      min-width: 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 24px;
+      color: var(--text-invert);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--spacing-xs);
+      padding: var(--spacing-md);
+      border: none;
+      border-radius: var(--radius-xs);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 24px;
+      white-space: nowrap;
+    }
+    .btn--primary { background: var(--bg-brand-primary); color: var(--text-invert); }
+    .btn--secondary { background: var(--bg-brand-secondary); color: var(--text-brand); }
+    .btn--green { background: var(--bg-success-primary); color: var(--text-invert); }
+    .btn--red { background: var(--bg-error-primary); color: var(--text-invert); }
+
+    .btn-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 300;
+      background: var(--bg-surface-white);
+      border-top: 1px solid var(--bg-divider-grey);
+    }
+    .btn-bar__group {
+      display: flex;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-xs) var(--spacing-md);
+    }
+
+    .tab-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 83px;
+      z-index: 200;
+      display: flex;
+      align-items: flex-start;
+      padding-top: var(--spacing-xs);
+      background: var(--bg-surface-white);
+      border-top: 1px solid var(--bg-divider-grey);
+    }
+    .tab-nav__item,
+    .tab-nav__qr {
+      flex: 0 0 75px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--spacing-2xs);
+      color: var(--icon-primary);
+    }
+    .tab-nav__item.active { color: var(--icon-brand); }
+    .tab-nav__label { font-size: 10px; font-weight: 700; line-height: 12px; }
+    .qr-pill {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-brand-primary);
+      color: var(--text-invert);
+    }
+    .noti-wrap { position: relative; display: inline-flex; }
+    .noti-badge {
+      position: absolute;
+      top: -4px;
+      right: -8px;
+      min-width: 16px;
+      padding: var(--spacing-3xs) var(--spacing-2xs);
+      border-radius: var(--radius-xs);
+      background: var(--bg-error-primary);
+      color: var(--text-invert);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 10px;
+      text-align: center;
+    }
+
+    #screen-home {
+      background: var(--bg-page);
+      background-image: url('bg home.png');
+      background-repeat: no-repeat;
+      background-size: 100% auto;
+      background-position: top center;
+    }
+    .home-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: var(--spacing-lg) var(--spacing-xl);
+      background: transparent;
+    }
+    .home-header__left { display: flex; flex-direction: column; gap: var(--spacing-3xs); }
+    .home-header__greeting {
+      color: var(--text-invert);
+      font-size: 12px;
+      line-height: 20px;
+    }
+    .home-header__name {
+      color: var(--text-invert);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 28px;
+    }
+    .home-avatar {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 2px solid var(--bg-divider-white);
+      border-radius: 50%;
+      background: var(--bg-surface-grey);
+      color: var(--icon-primary);
+    }
+    .home-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+      padding: var(--spacing-md) var(--spacing-md) calc(83px + var(--spacing-md));
+      -webkit-overflow-scrolling: touch;
+    }
+    .home-body > * {
+      flex: 0 0 auto;
+    }
+    .card {
+      flex: 0 0 auto;
+      overflow: hidden;
+      border-radius: var(--radius-xs);
+      background: var(--bg-surface-white);
+      box-shadow: var(--shadow-small);
+    }
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-rows: 80px;
+      gap: var(--spacing-xs) var(--spacing-md);
+      padding: var(--spacing-md);
+    }
+    .app-item {
+      min-width: 0;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--spacing-2xs);
+      text-align: center;
+      color: var(--text-primary);
+    }
+    .app-icon {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+    }
+    .app-icon img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+    }
+    .app-name {
+      width: 100%;
+      min-height: 20px;
+      color: var(--text-primary);
+      font-size: 12px;
+      line-height: 20px;
+      text-align: center;
+    }
+    .app-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 16px;
+      padding: var(--spacing-3xs) var(--spacing-2xs);
+      border-radius: var(--radius-xs);
+      background: var(--bg-error-primary);
+      color: var(--text-invert);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 10px;
+      text-align: center;
+      z-index: 1;
+    }
+    .app-badge--beta {
+      background: var(--bg-info-primary);
+      color: var(--text-invert);
+      font-size: 8px;
+    }
+    .app-grid-footer {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--spacing-xs) var(--spacing-md) var(--spacing-md);
+      border-top: 1px solid var(--bg-divider-grey);
+    }
+    .link-text {
+      color: var(--text-brand);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+    .social-item {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-md);
+      border-bottom: 1px solid var(--bg-divider-grey);
+    }
+    .social-item:last-child { border-bottom: none; }
+    .social-item__content { flex: 1; min-width: 0; }
+    .social-item__title {
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .social-item__count { color: var(--text-brand); font-weight: 700; }
+    .social-avatars { display: flex; align-items: center; }
+    .s-avatar {
+      width: 28px;
+      height: 28px;
+      margin-left: calc(-1 * var(--spacing-xs));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 2px solid var(--bg-surface-white);
+      border-radius: 50%;
+      background: var(--bg-surface-grey);
+    }
+    .s-avatar:first-child { margin-left: 0; }
+    .s-avatar--more {
+      background: var(--bg-brand-secondary);
+      color: var(--text-brand);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .section-361 {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xs);
+      margin-top: var(--spacing-xs);
+    }
+    .section-title {
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 24px;
+    }
+    .banner-361 {
+      overflow: hidden;
+      aspect-ratio: 343 / 221;
+      border-radius: var(--radius-xs);
+      background: var(--bg-brand-secondary);
+    }
+    .banner-361 img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .list-screen { background: var(--bg-page); }
+    .tabbar {
+      flex-shrink: 0;
+      display: flex;
+      background: var(--bg-surface-white);
+      border-bottom: 1px solid var(--bg-divider-grey);
+    }
+    .tabbar__tab {
+      flex: 1 0 0;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+    .tabbar__tab.active {
+      border-bottom-color: var(--bg-brand-primary);
+      color: var(--text-brand);
+    }
+    .list-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: var(--spacing-md);
+      -webkit-overflow-scrolling: touch;
+    }
+    .inform {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      gap: var(--spacing-xs);
+      padding: var(--spacing-sm) var(--spacing-md);
+      margin-bottom: var(--spacing-md);
+      border-radius: var(--radius-xs);
+      box-sizing: border-box;
+    }
+    .inform.is-hidden { display: none; }
+    .inform--information { background: var(--bg-info-secondary); }
+    .inform__icon-left {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--icon-info);
+    }
+    .inform__message {
+      flex: 1 0 0;
+      min-width: 0;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      text-align: left;
+      word-break: break-word;
+    }
+    .inform__close {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--icon-primary);
+    }
+    .filter-row {
+      display: flex;
+      gap: var(--spacing-xs);
+      margin-bottom: var(--spacing-md);
+    }
+    .mini-select {
+      flex: 1;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-sm) var(--spacing-md);
+      border: 1px solid var(--border-disable);
+      border-radius: var(--radius-xs);
+      background: var(--bg-surface-white);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+    .employee-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+    .employee-card {
+      width: 100%;
+      flex: 0 0 auto;
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-md);
+      border: 1px solid var(--bg-divider-grey);
+      border-radius: var(--radius-xs);
+      background: var(--bg-surface-white);
+      box-shadow: var(--shadow-small);
+      text-align: left;
+    }
+    .avatar {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 50%;
+      background: var(--bg-brand-secondary);
+      color: var(--text-brand);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 24px;
+    }
+    .employee-card__body {
+      flex: 1;
+      min-width: 0;
+      padding-right: var(--spacing-4xl);
+    }
+    .employee-name {
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 24px;
+    }
+    .employee-meta,
+    .employee-sub,
+    .employee-contract,
+    .employee-date {
+      margin-top: var(--spacing-3xs);
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 20px;
+    }
+    .employee-contract {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--spacing-3xs) var(--spacing-xs);
+      border-radius: var(--radius-xs);
+      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+      text-align: center;
+    }
+    .label--orange.label--light {
+      background: var(--bg-warning-secondary);
+      color: var(--text-warning);
+    }
+    .label--blue.label--light {
+      background: var(--bg-info-secondary);
+      color: var(--text-info);
+    }
+    .label--green.label--light {
+      background: var(--bg-success-secondary);
+      color: var(--text-success);
+    }
+    .label--red.label--light {
+      background: var(--bg-error-secondary);
+      color: var(--text-error);
+    }
+    .employee-card__label {
+      position: absolute;
+      top: var(--spacing-md);
+      right: var(--spacing-md);
+    }
+    .empty-state {
+      padding: var(--spacing-3xl) var(--spacing-md);
+      border-radius: var(--radius-xs);
+      background: var(--bg-surface-white);
+      color: var(--text-secondary);
+      text-align: center;
+      font-size: 14px;
+      line-height: 20px;
+      box-shadow: var(--shadow-small);
+    }
+
+    #screen-detail { background: var(--bg-surface-white); }
+    .detail-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 0 calc(89px + var(--spacing-md));
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .detail-body > * {
+      flex: 0 0 auto;
+    }
+    .detail-section {
+      flex: 0 0 auto;
+      background: var(--bg-surface-white);
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .detail-section + .detail-section { border-top: var(--spacing-sm) solid var(--bg-page); }
+    .detail-section__inner {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xl);
+      padding: var(--spacing-xl) var(--spacing-md);
+    }
+    .detail-section--profile .detail-section__inner {
+      gap: var(--spacing-md);
+      padding: var(--spacing-xl) var(--spacing-md) var(--spacing-md);
+    }
+    .profile-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--spacing-md);
+    }
+    .profile-row__text { flex: 1; min-width: 0; }
+    .profile-row__name {
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 24px;
+    }
+    .profile-row__meta {
+      margin-top: var(--spacing-2xs);
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .profile-row__dept {
+      margin-top: var(--spacing-xs);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .detail-avatar {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 50%;
+      background: var(--bg-brand-secondary);
+    }
+    .detail-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .contract-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      margin-left: calc(56px + var(--spacing-md));
+      padding: var(--spacing-sm) 0;
+      border-top: 1px solid var(--bg-divider-grey);
+      border-bottom: 1px solid var(--bg-divider-grey);
+    }
+    .contract-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--spacing-sm);
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .contract-row__icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      color: var(--icon-placeholder);
+    }
+    .contract-row__body {
+      flex: 1;
+      min-width: 0;
+      color: var(--text-secondary);
+      line-height: 20px;
+    }
+    .contract-row__body strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .contract-new {
+      color: var(--text-info);
+      font-weight: 700;
+    }
+    .rating-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0;
+      border-bottom: 1px solid var(--bg-divider-grey);
+    }
+    .rating-card {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-lg) var(--spacing-sm);
+      border: none;
+      border-radius: 0;
+      background: var(--bg-surface-white);
+    }
+    .rating-card + .rating-card { border-left: 1px solid var(--bg-divider-grey); }
+    .rating-year {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .rating-grade {
+      color: var(--text-secondary);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 40px;
+    }
+    .section-label {
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 24px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xs);
+    }
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--spacing-xs);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .field-label--spread { justify-content: space-between; }
+    .field-label__required { color: var(--text-error); }
+    .info-btn {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--icon-primary);
+    }
+    .textarea,
+    .input,
+    .select {
+      width: 100%;
+      border: 1px solid var(--border-disable);
+      border-radius: var(--radius-xs);
+      background: var(--bg-surface-white);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      outline: none;
+    }
+    .textarea {
+      min-height: 122px;
+      resize: none;
+      padding: var(--spacing-md) var(--spacing-xl);
+    }
+    .input,
+    .select {
+      min-height: 56px;
+      padding: var(--spacing-md) var(--spacing-xl);
+    }
+    .select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: var(--spacing-4xl);
+      font-weight: 700;
+    }
+    .select-wrap {
+      position: relative;
+    }
+    .select-wrap .material-symbols-outlined {
+      position: absolute;
+      top: 50%;
+      right: var(--spacing-lg);
+      transform: translateY(-50%);
+      color: var(--icon-primary);
+      pointer-events: none;
+    }
+    .textarea::placeholder,
+    .input::placeholder { color: var(--text-placeholder); }
+    .textarea:focus,
+    .input:focus,
+    .select:focus { border-color: var(--border-primary); }
+    .form-group.has-error .textarea,
+    .form-group.has-error .input,
+    .form-group.has-error .select {
+      border-color: var(--border-error);
+    }
+    .field-error {
+      display: none;
+      color: var(--text-error);
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 20px;
+    }
+    .form-group.has-error .field-error { display: block; }
+    .radio-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-md);
+    }
+    .radio-card {
+      width: auto;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      padding: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .radio-card.active {
+      border-color: transparent;
+      background: transparent;
+    }
+    .radio-dot {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-enable);
+      border-radius: 50%;
+    }
+    .radio-card.active .radio-dot { border-color: var(--border-primary); }
+    .radio-dot::after {
+      content: "";
+      display: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-brand-primary);
+    }
+    .radio-card.active .radio-dot::after { display: block; }
+    .radio-label {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+    .conditional-field.is-hidden { display: none; }
+    .review-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xl);
+    }
+    .review-item {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      padding-bottom: var(--spacing-xl);
+      border-bottom: 1px solid var(--bg-divider-grey);
+    }
+    .review-item:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .review-head {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--spacing-sm);
+    }
+    .review-person {
+      flex: 1;
+      min-width: 0;
+    }
+    .review-name {
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+    .review-meta {
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 20px;
+    }
+    .review-content {
+      margin-left: calc(48px + var(--spacing-sm));
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+    .review-tag {
+      align-self: flex-start;
+      padding: var(--spacing-2xs) var(--spacing-xs);
+      border-radius: var(--radius-xs);
+      background: var(--bg-success-secondary);
+      color: var(--text-success);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+    .review-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-2xs);
+    }
+    .review-field__label {
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 20px;
+    }
+    .review-field__text {
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .decision-copy {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .action-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 0 calc(89px + var(--spacing-md));
+      display: flex;
+      flex-direction: column;
+      -webkit-overflow-scrolling: touch;
+    }
+    .action-body > * { flex: 0 0 auto; }
+
+    .toast {
+      position: absolute;
+      left: var(--spacing-md);
+      right: var(--spacing-md);
+      bottom: var(--spacing-xl);
+      z-index: 450;
+      display: flex;
+      align-items: center;
+      padding-left: var(--spacing-md);
+      border-radius: var(--spacing-md);
+      background: var(--bg-success-primary);
+      color: var(--text-invert);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(var(--spacing-sm));
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
+    }
+    .toast.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0s;
+    }
+    .toast__message {
+      flex: 1 0 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      padding-right: var(--spacing-md);
+    }
+    .toast__icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--icon-inverse);
+    }
+    .toast__text-wrap {
+      padding: 14px 0;
+      flex: 1;
+      min-width: 0;
+    }
+    .toast__text {
+      color: var(--text-invert);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+    }
+
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--spacing-md);
+      background: var(--bg-overlay);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0s 0.2s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: all;
+      transition: opacity 0.2s ease, visibility 0s 0s;
+    }
+    .modal-card {
+      width: 100%;
+      overflow: hidden;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-white);
+      box-shadow: var(--shadow-large);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-md);
+      border-bottom: 1px solid var(--bg-divider-grey);
+    }
+    .modal-title {
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 24px;
+    }
+    .modal-body {
+      padding: var(--spacing-md) var(--spacing-xl);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .modal-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xs);
+      margin-top: var(--spacing-sm);
+      list-style: none;
+    }
+    .modal-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--spacing-xs);
+    }
+    .modal-list li::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      flex-shrink: 0;
+      margin-top: var(--spacing-xs);
+      border-radius: 50%;
+      background: var(--bg-brand-primary);
+    }
+    .modal-cta { padding: var(--spacing-xs) var(--spacing-xl) var(--spacing-xl); }
+
+    .sheet-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 520;
+      display: flex;
+      align-items: flex-end;
+      background: var(--bg-overlay);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0s 0.2s;
+    }
+    .sheet-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: all;
+      transition: opacity 0.2s ease, visibility 0s 0s;
+    }
+    .decision-sheet {
+      width: 100%;
+      max-height: 80%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--bg-surface-white);
+      transform: translateY(100%);
+      transition: transform 0.24s ease;
+    }
+    .sheet-overlay.open .decision-sheet { transform: translateY(0); }
+    .decision-sheet__head {
+      flex-shrink: 0;
+      padding: var(--spacing-xl) var(--spacing-md);
+      border-bottom: 1px solid var(--bg-divider-grey);
+      text-align: center;
+    }
+    .decision-sheet__title {
+      color: var(--text-primary);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 28px;
+    }
+    .decision-sheet__body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xl);
+      padding: var(--spacing-xl) var(--spacing-md) var(--spacing-3xl);
+      -webkit-overflow-scrolling: touch;
+    }
+    .decision-sheet__copy {
+      color: var(--text-primary);
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .decision-sheet__footer {
+      flex-shrink: 0;
+      display: flex;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-xs) var(--spacing-md) var(--spacing-xl);
+      border-top: 1px solid var(--bg-divider-grey);
+      background: var(--bg-surface-white);
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" aria-label="My Masterise Contract Renewal">
+    <section class="screen active" id="screen-home">
+      <div class="status-bar status-bar--transparent">
+        <span>9:41</span>
+        <div class="status-bar__right">
+          <span class="material-symbols-outlined" style="font-size:14px">signal_cellular_alt</span>
+          <span class="material-symbols-outlined" style="font-size:14px">wifi</span>
+          <span class="material-symbols-outlined" style="font-size:14px">battery_full</span>
+        </div>
+      </div>
+      <div class="home-header">
+        <div class="home-header__left">
+          <span class="home-header__greeting">Chúc bạn một ngày làm việc hiệu quả</span>
+          <span class="home-header__name">Nguyễn Anh Tú</span>
+        </div>
+        <div class="home-avatar">
+          <span class="material-symbols-outlined">account_circle</span>
+        </div>
+      </div>
+      <div class="home-body">
+        <div class="card">
+          <div class="app-grid">
+            <button class="app-item" type="button">
+              <div class="app-icon"><img src="Nghỉ phép icon container.png" alt=""></div>
+              <span class="app-name">Nghỉ phép</span>
+            </button>
+            <button class="app-item" type="button">
+              <div class="app-icon"><img src="Chấm công icon container.png" alt=""></div>
+              <span class="app-name">Chấm công</span>
+            </button>
+            <button class="app-item" type="button">
+              <div class="app-icon"><span class="app-badge app-badge--beta">Beta</span><img src="Manager 360 icon container.png" alt=""></div>
+              <span class="app-name">Manager 360</span>
+            </button>
+            <button class="app-item" type="button">
+              <div class="app-icon"><span class="app-badge">2</span><img src="Phiếu lương icon container.png" alt=""></div>
+              <span class="app-name">Phiếu lương</span>
+            </button>
+            <button class="app-item" type="button">
+              <div class="app-icon"><img src="Danh bạ icon container.png" alt=""></div>
+              <span class="app-name">Danh bạ</span>
+            </button>
+            <button class="app-item" type="button" onclick="openRenewalList('approve')">
+              <div class="app-icon"><img src="ic service Đánh giá HĐ.png" alt=""></div>
+              <span class="app-name">Đánh giá HĐ</span>
+            </button>
+          </div>
+          <div class="app-grid-footer"><button class="link-text" type="button">Xem tất cả</button></div>
+        </div>
+
+        <div class="card">
+          <div class="social-item">
+            <div class="social-item__content">
+              <div class="social-item__title"><span class="social-item__count">5 đồng nghiệp</span> sắp gia nhập</div>
+            </div>
+            <div class="social-avatars">
+              <div class="s-avatar"><span class="material-symbols-outlined" style="font-size:18px">person</span></div>
+              <div class="s-avatar"><span class="material-symbols-outlined" style="font-size:18px">person</span></div>
+              <div class="s-avatar s-avatar--more">+3</div>
+            </div>
+            <span class="material-symbols-outlined" style="font-size:20px;color:var(--icon-primary)">chevron_right</span>
+          </div>
+          <div class="social-item">
+            <div class="social-item__content">
+              <div class="social-item__title">Sinh nhật <span style="color:var(--text-brand);font-weight:700">sắp đến</span></div>
+            </div>
+            <div class="social-avatars">
+              <div class="s-avatar"><span class="material-symbols-outlined" style="font-size:18px">person</span></div>
+            </div>
+            <span class="material-symbols-outlined" style="font-size:20px;color:var(--icon-primary)">chevron_right</span>
+          </div>
+        </div>
+
+        <div class="section-361">
+          <span class="section-title">361° Masterise Group</span>
+          <div class="banner-361">
+            <img src="banner mag.png" alt="">
+          </div>
+        </div>
+      </div>
+
+      <nav class="tab-nav" aria-label="Menu chính">
+        <button class="tab-nav__item active" type="button">
+          <img src="logo_mag_brown.png" style="width:24px;height:24px;object-fit:contain" alt="">
+          <span class="tab-nav__label">Trang chủ</span>
+        </button>
+        <button class="tab-nav__item" type="button">
+          <span class="material-symbols-outlined">article</span>
+          <span class="tab-nav__label">Tin tức</span>
+        </button>
+        <button class="tab-nav__qr" type="button" aria-label="Quét mã">
+          <div class="qr-pill"><span class="material-symbols-outlined">qr_code_scanner</span></div>
+        </button>
+        <button class="tab-nav__item" type="button">
+          <div class="noti-wrap"><span class="material-symbols-outlined">notifications</span><span class="noti-badge">5</span></div>
+          <span class="tab-nav__label">Thông báo</span>
+        </button>
+        <button class="tab-nav__item" type="button">
+          <span class="material-symbols-outlined">account_circle</span>
+          <span class="tab-nav__label">Tài khoản</span>
+        </button>
+      </nav>
+    </section>
+
+    <section class="screen list-screen" id="screen-renewal-list">
+      <div class="status-bar status-bar--branded">
+        <span>9:41</span>
+        <div class="status-bar__right">
+          <span class="material-symbols-outlined" style="font-size:14px">signal_cellular_alt</span>
+          <span class="material-symbols-outlined" style="font-size:14px">wifi</span>
+          <span class="material-symbols-outlined" style="font-size:14px">battery_full</span>
+        </div>
+      </div>
+      <header class="nav-header">
+        <button class="nav-header__back" type="button" aria-label="Quay về" onclick="goTo('screen-home')">
+          <span class="material-symbols-outlined">arrow_back_ios</span>
+        </button>
+        <span class="nav-header__title">Đánh giá gia hạn HĐ</span>
+      </header>
+      <div class="tabbar" role="tablist" aria-label="Trạng thái đánh giá hợp đồng">
+        <button class="tabbar__tab active" id="tab-assess" type="button" role="tab" aria-selected="true" onclick="setRenewalTab('assess')">Đánh giá</button>
+        <button class="tabbar__tab" id="tab-approve" type="button" role="tab" aria-selected="false" onclick="setRenewalTab('approve')">Phê duyệt</button>
+        <button class="tabbar__tab" id="tab-history" type="button" role="tab" aria-selected="false" onclick="setRenewalTab('history')">Lịch sử</button>
+      </div>
+      <div class="list-body">
+        <div id="panel-assess" role="tabpanel" aria-labelledby="tab-assess">
+          <div class="empty-state">Không có yêu cầu cần đánh giá ở vai trò thẩm định.</div>
+        </div>
+
+        <div id="panel-approve" role="tabpanel" aria-labelledby="tab-approve" hidden>
+          <div class="inform inform--information inform--has-left-icon inform--has-close" id="approve-banner" role="status">
+            <span class="inform__icon-left" aria-hidden="true"><span class="material-symbols-outlined" style="font-size:24px">info</span></span>
+            <p class="inform__message">Thẩm định, phê duyệt các đề xuất gia hạn HĐ cho CBNV</p>
+            <button class="inform__close" type="button" aria-label="Đóng thông báo" onclick="hideBanner()">
+              <span class="material-symbols-outlined" style="font-size:20px">close</span>
+            </button>
+          </div>
+          <div class="employee-list">
+            <button class="employee-card" type="button" onclick="openDetail()">
+              <span class="label label--orange label--light employee-card__label">Thẩm định</span>
+              <div class="avatar">LH</div>
+              <div class="employee-card__body">
+                <div class="employee-name">Lê Minh Hồng</div>
+                <div class="employee-meta">01:00 - 20/11/2025</div>
+                <div class="employee-contract">Hợp đồng LĐ XĐ thời hạn</div>
+                <div class="employee-date">Kết thúc vào 20/12/2025</div>
+              </div>
+            </button>
+            <button class="employee-card" type="button" onclick="openDetail()">
+              <span class="label label--orange label--light employee-card__label">Thẩm định</span>
+              <div class="avatar">HN</div>
+              <div class="employee-card__body">
+                <div class="employee-name">Hoàng Gia Nhi</div>
+                <div class="employee-meta">01:21 - 24/11/2025</div>
+                <div class="employee-contract">Hợp đồng LĐ XĐ thời hạn</div>
+                <div class="employee-date">Kết thúc vào 24/12/2025</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+          <div class="filter-row">
+            <button class="mini-select" type="button">Tháng 12 <span class="material-symbols-outlined" style="font-size:20px">expand_more</span></button>
+            <button class="mini-select" type="button">2025 <span class="material-symbols-outlined" style="font-size:20px">expand_more</span></button>
+          </div>
+          <div class="employee-list">
+            <button class="employee-card" type="button">
+              <span class="label label--blue label--light employee-card__label">Chờ duyệt</span>
+              <div class="avatar">LH</div>
+              <div class="employee-card__body">
+                <div class="employee-name">Lê Minh Hồng</div>
+                <div class="employee-meta">01:00 - 20/11/2025</div>
+                <div class="employee-contract">Hợp đồng LĐ XĐ thời hạn</div>
+                <div class="employee-date">Kết thúc vào 20/12/2025</div>
+              </div>
+            </button>
+            <button class="employee-card" type="button">
+              <span class="label label--blue label--light employee-card__label">Chờ duyệt</span>
+              <div class="avatar">MP</div>
+              <div class="employee-card__body">
+                <div class="employee-name">Mai Thanh Phương</div>
+                <div class="employee-meta">02/11 - 18/11/2025</div>
+                <div class="employee-contract">HĐDV theo tháng</div>
+                <div class="employee-date">Kết thúc vào 18/12/2025</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="toast toast--success" id="success-toast" role="status" aria-live="polite">
+        <div class="toast__message">
+          <span class="toast__icon" aria-hidden="true"><span class="material-symbols-outlined" style="font-size:24px">check_circle</span></span>
+          <div class="toast__text-wrap">
+            <p class="toast__text">Đã gửi kết quả thành công!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-detail">
+      <div class="status-bar status-bar--branded">
+        <span>9:41</span>
+        <div class="status-bar__right">
+          <span class="material-symbols-outlined" style="font-size:14px">signal_cellular_alt</span>
+          <span class="material-symbols-outlined" style="font-size:14px">wifi</span>
+          <span class="material-symbols-outlined" style="font-size:14px">battery_full</span>
+        </div>
+      </div>
+      <header class="nav-header">
+        <button class="nav-header__back" type="button" aria-label="Quay về" onclick="goTo('screen-renewal-list')">
+          <span class="material-symbols-outlined">arrow_back_ios</span>
+        </button>
+        <span class="nav-header__title">Lê Minh Hồng</span>
+      </header>
+
+      <div class="detail-body">
+        <section class="detail-section detail-section--profile">
+          <div class="detail-section__inner">
+            <div class="profile-row">
+              <div class="detail-avatar"><img src="Circle image.png" alt="Lê Minh Hồng"></div>
+              <div class="profile-row__text">
+                <div class="profile-row__name">Lê Minh Hồng</div>
+                <div class="profile-row__meta">13:00 - 20/11/2025</div>
+                <div class="profile-row__dept">Phòng vận hành kinh doanh</div>
+                <div class="profile-row__dept">Khối vận hành và dịch vụ</div>
+              </div>
+            </div>
+
+            <div class="contract-list">
+              <div class="contract-row">
+                <span class="material-symbols-outlined contract-row__icon">article</span>
+                <div class="contract-row__body">Hợp đồng LĐ XĐ thời hạn<br>Kết thúc vào 20/12/2025</div>
+              </div>
+              <div class="contract-row">
+                <span class="material-symbols-outlined contract-row__icon">article</span>
+                <div class="contract-row__body">Ký mới&nbsp; <span class="contract-new">HĐLĐ KXĐ thời hạn</span></div>
+              </div>
+            </div>
+
+            <div class="rating-grid">
+              <div class="rating-card">
+                <div class="rating-year">2023</div>
+                <div class="rating-grade">A</div>
+              </div>
+              <div class="rating-card">
+                <div class="rating-year">2024</div>
+                <div class="rating-grade">B+</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <div class="detail-section__inner">
+            <div class="section-label">Nhận xét từ các bên liên quan</div>
+            <div class="review-list">
+              <article class="review-item">
+                <div class="review-head">
+                  <div class="avatar">PH</div>
+                  <div class="review-person">
+                    <div class="review-name">Phạm Quang Hương</div>
+                    <div class="review-meta">CDP mảng miền</div>
+                  </div>
+                  <span class="label label--orange label--light">Chờ thẩm định</span>
+                </div>
+              </article>
+
+              <article class="review-item">
+                <div class="review-head">
+                  <div class="avatar">LH</div>
+                  <div class="review-person">
+                    <div class="review-name">Lê Minh Hồng</div>
+                    <div class="review-meta">Quản lý trực tiếp · 01:00 - 20/11/2025</div>
+                  </div>
+                  <span class="label label--green label--light">Đề xuất gia hạn</span>
+                </div>
+                <div class="review-content">
+                  <div class="review-tag">Đề bạt lên cấp quản lý</div>
+                  <div class="review-field">
+                    <div class="review-field__label">Mức độ hoàn thành công việc</div>
+                    <div class="review-field__text">Hoàn thành các công việc được giao có chất lượng đạt yêu cầu.</div>
+                  </div>
+                  <div class="review-field">
+                    <div class="review-field__label">Phù hợp văn hoá tổ chức</div>
+                    <div class="review-field__text">Thể hiện tốt vai trò trưởng nhóm, hướng dẫn và kèm cặp tốt các thành viên mới.</div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="btn-bar">
+        <div class="btn-bar__group">
+          <button class="btn btn--red" type="button" onclick="openDecisionScreen('reject')">Từ chối gia hạn</button>
+          <button class="btn btn--green" type="button" onclick="openDecisionScreen('approve')">Phê duyệt gia hạn</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="sheet-overlay" id="decision-sheet" role="dialog" aria-modal="true" aria-labelledby="decision-sheet-title">
+      <div class="decision-sheet">
+        <div class="decision-sheet__head">
+          <div class="decision-sheet__title" id="decision-sheet-title">Phê duyệt gia hạn</div>
+        </div>
+        <div class="decision-sheet__body">
+          <p class="decision-sheet__copy" id="decision-sheet-copy">Anh/chị đồng ý gia hạn/ký mới hợp đồng cho CBNV</p>
+          <div class="form-group" id="decision-reason-group">
+            <label class="field-label" for="decision-reason" id="decision-reason-label">Ý kiến/lý do</label>
+            <textarea class="textarea" id="decision-reason" placeholder="Nhập tại đây (Không bắt buộc)"></textarea>
+            <span class="field-error" id="decision-reason-error">Vui lòng nhập ý kiến/lý do từ chối</span>
+          </div>
+        </div>
+        <div class="decision-sheet__footer">
+          <button class="btn btn--secondary" type="button" onclick="closeDecisionSheet()">Quay về</button>
+          <button class="btn btn--green" id="decision-submit-btn" type="button" onclick="submitDecisionSheet()">Phê duyệt</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="screen" id="screen-approve">
+      <div class="status-bar status-bar--branded">
+        <span>9:41</span>
+        <div class="status-bar__right">
+          <span class="material-symbols-outlined" style="font-size:14px">signal_cellular_alt</span>
+          <span class="material-symbols-outlined" style="font-size:14px">wifi</span>
+          <span class="material-symbols-outlined" style="font-size:14px">battery_full</span>
+        </div>
+      </div>
+      <header class="nav-header">
+        <button class="nav-header__back" type="button" aria-label="Quay về" onclick="goTo('screen-detail')">
+          <span class="material-symbols-outlined">arrow_back_ios</span>
+        </button>
+        <span class="nav-header__title">Phê duyệt gia hạn</span>
+      </header>
+
+      <div class="action-body">
+        <section class="detail-section detail-section--profile">
+          <div class="detail-section__inner">
+            <div class="profile-row">
+              <div class="detail-avatar"><img src="Circle image.png" alt="Lê Minh Hồng"></div>
+              <div class="profile-row__text">
+                <div class="profile-row__name">Lê Minh Hồng</div>
+                <div class="profile-row__meta">01:00 - 20/11/2025</div>
+                <div class="profile-row__dept">Phòng Vận hành kinh doanh</div>
+                <div class="profile-row__dept">Khối vận hành và dịch vụ</div>
+              </div>
+            </div>
+
+            <div class="contract-list">
+              <div class="contract-row">
+                <span class="material-symbols-outlined contract-row__icon">article</span>
+                <div class="contract-row__body">Hợp đồng LĐ XĐ thời hạn<br>Kết thúc vào 20/12/2025</div>
+              </div>
+              <div class="contract-row">
+                <span class="material-symbols-outlined contract-row__icon">article</span>
+                <div class="contract-row__body">Ký mới&nbsp; <span class="contract-new">HĐLĐ KXĐ thời hạn</span></div>
+              </div>
+            </div>
+
+            <div class="rating-grid">
+              <div class="rating-card">
+                <div class="rating-year">2023</div>
+                <div class="rating-grade">A</div>
+              </div>
+              <div class="rating-card">
+                <div class="rating-year">2024</div>
+                <div class="rating-grade">B+</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <div class="detail-section__inner">
+            <div class="section-label">Phê duyệt gia hạn</div>
+            <p class="decision-copy">Anh/chị đồng ý gia hạn/ký mới hợp đồng cho CBNV</p>
+            <div class="form-group">
+              <label class="field-label" for="approve-reason">Ý kiến/lý do</label>
+              <textarea class="textarea" id="approve-reason" placeholder="Nhập tại đây (Không bắt buộc)"></textarea>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="btn-bar">
+        <div class="btn-bar__group">
+          <button class="btn btn--secondary" type="button" onclick="goTo('screen-detail')">Quay về</button>
+          <button class="btn btn--green" type="button" onclick="submitDecision('approve')">Phê duyệt</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-reject">
+      <div class="status-bar status-bar--branded">
+        <span>9:41</span>
+        <div class="status-bar__right">
+          <span class="material-symbols-outlined" style="font-size:14px">signal_cellular_alt</span>
+          <span class="material-symbols-outlined" style="font-size:14px">wifi</span>
+          <span class="material-symbols-outlined" style="font-size:14px">battery_full</span>
+        </div>
+      </div>
+      <header class="nav-header">
+        <button class="nav-header__back" type="button" aria-label="Quay về" onclick="goTo('screen-detail')">
+          <span class="material-symbols-outlined">arrow_back_ios</span>
+        </button>
+        <span class="nav-header__title">Từ chối gia hạn</span>
+      </header>
+
+      <div class="action-body">
+        <section class="detail-section detail-section--profile">
+          <div class="detail-section__inner">
+            <div class="profile-row">
+              <div class="detail-avatar"><img src="Circle image.png" alt="Lê Minh Hồng"></div>
+              <div class="profile-row__text">
+                <div class="profile-row__name">Lê Minh Hồng</div>
+                <div class="profile-row__meta">01:00 - 20/11/2025</div>
+                <div class="profile-row__dept">Phòng Vận hành kinh doanh</div>
+                <div class="profile-row__dept">Khối vận hành và dịch vụ</div>
+              </div>
+            </div>
+
+            <div class="contract-list">
+              <div class="contract-row">
+                <span class="material-symbols-outlined contract-row__icon">article</span>
+                <div class="contract-row__body">Hợp đồng LĐ XĐ thời hạn<br>Kết thúc vào 20/12/2025</div>
+              </div>
+              <div class="contract-row">
+                <span class="material-symbols-outlined contract-row__icon">article</span>
+                <div class="contract-row__body">Ký mới&nbsp; <span class="contract-new">HĐLĐ KXĐ thời hạn</span></div>
+              </div>
+            </div>
+
+            <div class="rating-grid">
+              <div class="rating-card">
+                <div class="rating-year">2023</div>
+                <div class="rating-grade">A</div>
+              </div>
+              <div class="rating-card">
+                <div class="rating-year">2024</div>
+                <div class="rating-grade">B+</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <div class="detail-section__inner">
+            <div class="section-label">Từ chối gia hạn</div>
+            <p class="decision-copy">Anh/chị từ chối gia hạn/ký mới hợp đồng cho CBNV</p>
+            <div class="form-group">
+              <label class="field-label" for="reject-reason">Ý kiến/lý do <span class="field-label__required">*</span></label>
+              <textarea class="textarea" id="reject-reason" placeholder="Nhập tại đây" required aria-required="true"></textarea>
+              <span class="field-error">Vui lòng nhập ý kiến/lý do từ chối</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="btn-bar">
+        <div class="btn-bar__group">
+          <button class="btn btn--secondary" type="button" onclick="goTo('screen-detail')">Quay về</button>
+          <button class="btn btn--red" type="button" onclick="submitDecision('reject')">Từ chối</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const tabIds = ['assess', 'approve', 'history'];
+    let toastTimer = null;
+    let currentDecisionType = 'approve';
+
+    function goTo(screenId) {
+      document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+      const target = document.getElementById(screenId);
+      if (target) target.classList.add('active');
+    }
+
+    function openRenewalList(tab) {
+      setRenewalTab(tab || 'approve');
+      goTo('screen-renewal-list');
+    }
+
+    function setRenewalTab(activeId) {
+      tabIds.forEach(id => {
+        const isActive = id === activeId;
+        const tab = document.getElementById(`tab-${id}`);
+        const panel = document.getElementById(`panel-${id}`);
+        if (tab) {
+          tab.classList.toggle('active', isActive);
+          tab.setAttribute('aria-selected', String(isActive));
+        }
+        if (panel) panel.hidden = !isActive;
+      });
+    }
+
+    function hideBanner() {
+      const banner = document.getElementById('approve-banner');
+      if (banner) banner.classList.add('is-hidden');
+    }
+
+    function openDetail() {
+      goTo('screen-detail');
+    }
+
+    function openDecisionScreen(type) {
+      currentDecisionType = type;
+      const isReject = type === 'reject';
+      const sheet = document.getElementById('decision-sheet');
+      const title = document.getElementById('decision-sheet-title');
+      const copy = document.getElementById('decision-sheet-copy');
+      const label = document.getElementById('decision-reason-label');
+      const reason = document.getElementById('decision-reason');
+      const submitBtn = document.getElementById('decision-submit-btn');
+
+      title.textContent = isReject ? 'Từ chối gia hạn' : 'Phê duyệt gia hạn';
+      copy.textContent = isReject
+        ? 'Anh/chị từ chối gia hạn/ký mới hợp đồng cho CBNV'
+        : 'Anh/chị đồng ý gia hạn/ký mới hợp đồng cho CBNV';
+      label.innerHTML = isReject ? 'Ý kiến/lý do<span class="field-label__required">*</span>' : 'Ý kiến/lý do';
+      reason.value = '';
+      reason.placeholder = isReject ? 'Nhập tại đây' : 'Nhập tại đây (Không bắt buộc)';
+      reason.toggleAttribute('required', isReject);
+      reason.setAttribute('aria-required', String(isReject));
+      clearFieldError(reason);
+
+      submitBtn.textContent = isReject ? 'Từ chối' : 'Phê duyệt';
+      submitBtn.classList.toggle('btn--red', isReject);
+      submitBtn.classList.toggle('btn--green', !isReject);
+      sheet.classList.add('open');
+    }
+
+    function closeDecisionSheet() {
+      document.getElementById('decision-sheet').classList.remove('open');
+    }
+
+    function submitDecision(type) {
+      if (type === 'reject' && !validateRejectForm()) return;
+      setRenewalTab('history');
+      goTo('screen-renewal-list');
+      showSuccessToast(type === 'reject' ? 'Đã từ chối thành công!' : 'Đã phê duyệt thành công!');
+    }
+
+    function submitDecisionSheet() {
+      if (currentDecisionType === 'reject' && !validateDecisionSheet()) return;
+      closeDecisionSheet();
+      setRenewalTab('history');
+      goTo('screen-renewal-list');
+      showSuccessToast(currentDecisionType === 'reject' ? 'Đã từ chối thành công!' : 'Đã phê duyệt thành công!');
+    }
+
+    function showSuccessToast(message) {
+      const toast = document.getElementById('success-toast');
+      if (!toast) return;
+      const text = toast.querySelector('.toast__text');
+      if (text && message) text.textContent = message;
+      window.clearTimeout(toastTimer);
+      toast.classList.add('is-visible');
+      toastTimer = window.setTimeout(() => {
+        toast.classList.remove('is-visible');
+      }, 3000);
+    }
+
+    function validateRejectForm() {
+      const field = document.getElementById('reject-reason');
+      const isInvalid = !field.value.trim();
+      setFieldError(field, isInvalid);
+      if (isInvalid) {
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => field.focus({ preventScroll: true }), 250);
+        return false;
+      }
+      return true;
+    }
+
+    function validateDecisionSheet() {
+      const field = document.getElementById('decision-reason');
+      const isInvalid = !field.value.trim();
+      setFieldError(field, isInvalid);
+      if (isInvalid) {
+        field.focus();
+        return false;
+      }
+      return true;
+    }
+
+    function setFieldError(field, hasError) {
+      const group = field.closest('.form-group');
+      if (!group) return;
+      group.classList.toggle('has-error', hasError);
+      field.setAttribute('aria-invalid', String(hasError));
+    }
+
+    function clearFieldError(field) {
+      if (!field) return;
+      setFieldError(field, false);
+    }
+
+    document.querySelectorAll('#screen-reject .textarea, #decision-sheet .textarea').forEach(field => {
+      field.addEventListener('input', () => {
+        if (field.value.trim()) clearFieldError(field);
+      });
+    });
+
+    document.getElementById('decision-sheet').addEventListener('click', event => {
+      if (event.target.id === 'decision-sheet') closeDecisionSheet();
+    });
+
+  </script>
+</body>
+</html>
